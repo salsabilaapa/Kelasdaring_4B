@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kumpul Tugas Daring</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- Firebase SDK (hanya untuk Firestore / data, bukan Storage) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+  :root{
+    --bg: #F6F4EC;
+    --paper: #FFFFFF;
+    --ink: #22302A;
+    --ink-soft: #5C6B62;
+    --green: #2F6F4E;
+    --green-dark: #234F38;
+    --green-soft: #E6EFE7;
+    --mustard: #E1972F;
+    --mustard-soft: #FBEBD2;
+    --red: #B3452F;
+    --line: #E4DFD0;
+    --radius: 18px;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    font-family:'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height:100vh;
+  }
+  .wrap{ max-width:620px; margin:0 auto; padding:20px 16px 60px; }
+  h1,h2,h3{ font-family:'Poppins', 'Inter', sans-serif; margin:0; }
+
+  .topbar{ display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; }
+  .brand{ display:flex; align-items:center; gap:10px; }
+  .brand .mark{ width:40px; height:40px; border-radius:12px; background: var(--green); display:flex; align-items:center; justify-content:center; font-size:20px; }
+  .brand-text{ line-height:1.15; }
+  .brand-text .t1{ font-family:'Poppins',sans-serif; font-weight:800; font-size:16px; color:var(--green-dark); }
+  .brand-text .t2{ font-size:12px; color:var(--ink-soft); }
+
+  .role-btn{ font-family:'Inter',sans-serif; font-size:12px; font-weight:600; background:transparent; border:1px solid var(--line); color:var(--ink-soft); padding:8px 12px; border-radius:999px; cursor:pointer; }
+  .role-btn:hover{ background:var(--paper); }
+
+  .crumbs{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:16px; font-size:13px; color:var(--ink-soft); }
+  .crumbs button{ background:none; border:none; color:var(--green-dark); font-weight:600; cursor:pointer; font-size:13px; padding:2px 0; font-family:inherit; }
+  .crumbs .sep{ color:#B9B2A0; }
+
+  .card{ background:var(--paper); border-radius:var(--radius); padding:20px; border:1px solid var(--line); box-shadow: 0 1px 2px rgba(34,48,42,0.04); }
+  .card + .card{ margin-top:14px; }
+
+  .headline{ font-size:22px; font-weight:800; color:var(--green-dark); margin-bottom:4px; }
+  .sub{ font-size:14px; color:var(--ink-soft); margin-bottom:18px; }
+
+  .search{ width:100%; padding:12px 14px; border-radius:12px; border:1px solid var(--line); font-size:15px; font-family:inherit; margin-bottom:14px; background:var(--bg); }
+  .search:focus{ outline:2px solid var(--green); outline-offset:1px; }
+
+  .grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .tile{ background:var(--green-soft); border:1px solid #D6E5D9; border-radius:14px; padding:16px 14px; text-align:left; cursor:pointer; font-family:inherit; display:flex; flex-direction:column; gap:6px; transition:transform .08s ease; }
+  .tile:active{ transform:scale(0.97); }
+  .tile .icon{ font-size:22px; }
+  .tile .name{ font-weight:700; font-size:15px; color:var(--green-dark); line-height:1.25; }
+  .tile.mustard{ background:var(--mustard-soft); border-color:#F0D9A8; }
+  .tile.mustard .name{ color:#8A5A16; }
+
+  .empty{ text-align:center; padding:36px 16px; color:var(--ink-soft); font-size:14px; }
+
+  .btn{ display:inline-flex; align-items:center; justify-content:center; gap:8px; background:var(--green); color:#fff; border:none; border-radius:12px; padding:14px 18px; font-size:15px; font-weight:700; cursor:pointer; font-family:'Inter',sans-serif; width:100%; }
+  .btn:disabled{ opacity:.5; cursor:not-allowed; }
+  .btn.secondary{ background:transparent; color:var(--green-dark); border:1.5px solid var(--green); }
+  .btn.danger{ background:var(--red); }
+
+  label.field-label{ display:block; font-size:13px; font-weight:600; color:var(--ink-soft); margin-bottom:6px; }
+
+  .upload-box{
+    border:2px dashed #C9D8CC;
+    border-radius:14px;
+    padding:20px 16px;
+    text-align:center;
+    background:var(--bg);
+    margin-bottom:16px;
+    width:100%;
+    min-height:150px;
+    overflow:hidden;
+  }
+  .upload-box.has-file{
+    border-style:solid;
+    border-color:var(--green);
+    background:var(--green-soft);
+  }
+  .upload-box input[type=file]{ display:none; }
+  .upload-box .up-icon{ font-size:30px; line-height:1; margin-bottom:8px; }
+  .upload-box .up-text{
+    font-size:14px;
+    font-weight:600;
+    color:var(--green-dark);
+    overflow-wrap:anywhere;
+  }
+  .upload-box .up-sub{
+    font-size:12px;
+    color:var(--ink-soft);
+    margin-top:5px;
+    line-height:1.4;
+  }
+  .upload-select-btn{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:7px;
+    margin-top:12px;
+    padding:10px 14px;
+    border:1px solid var(--green);
+    border-radius:10px;
+    background:#fff;
+    color:var(--green-dark);
+    font-family:inherit;
+    font-size:13px;
+    font-weight:700;
+    cursor:pointer;
+  }
+  .upload-select-btn:hover{ background:var(--green-soft); }
+  .preview-thumb{
+    display:block;
+    width:auto;
+    max-width:100%;
+    max-height:220px;
+    object-fit:contain;
+    border-radius:10px;
+    margin:12px auto 0;
+  }
+  .btn{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    background:var(--green);
+    color:#fff;
+    border:none;
+    border-radius:12px;
+    padding:14px 18px;
+    font-size:15px;
+    font-weight:700;
+    cursor:pointer;
+    font-family:'Inter',sans-serif;
+    width:100%;
+    min-height:48px;
+  }
+  .btn:disabled{ opacity:.5; cursor:not-allowed; }
+
+  textarea{ width:100%; padding:12px 14px; border-radius:12px; border:1px solid var(--line); font-size:14px; font-family:inherit; resize:vertical; min-height:64px; margin-bottom:16px; background:#fff; }
+  textarea:focus{ outline:2px solid var(--green); outline-offset:1px; }
+
+  .preview-thumb{ max-width:100%; max-height:180px; border-radius:10px; margin-top:10px; }
+
+  .banner{ border-radius:12px; padding:12px 14px; font-size:13px; margin-bottom:14px; display:flex; gap:8px; align-items:flex-start; }
+  .banner.warn{ background:#FBEBD2; color:#8A5A16; }
+  .banner.error{ background:#FBE4DD; color:var(--red); }
+  .banner.ok{ background:var(--green-soft); color:var(--green-dark); }
+
+  .progress-wrap{ background:var(--bg); border-radius:999px; height:10px; overflow:hidden; margin-top:10px; border:1px solid var(--line); }
+  .progress-bar{ background:var(--green); height:100%; width:0%; transition:width .2s ease; }
+  .progress-label{ font-size:12px; color:var(--ink-soft); margin-top:4px; text-align:center; }
+
+  .success-wrap{ text-align:center; padding:24px 8px 8px; }
+  .success-wrap .big-check{ font-size:52px; margin-bottom:10px; }
+
+  .sub-list{ display:flex; flex-direction:column; gap:10px; margin-top:14px; }
+  .item-row{ display:flex; gap:12px; align-items:center; background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:10px 12px; }
+  .item-thumb{ width:52px; height:52px; border-radius:8px; object-fit:cover; background:#ddd; flex-shrink:0; }
+  .item-info{ flex:1; min-width:0; }
+  .item-info .fn{ font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .item-info .fd{ font-size:11px; color:var(--ink-soft); }
+  .icon-btn{ background:none; border:none; cursor:pointer; font-size:18px; padding:4px; color:var(--ink-soft); }
+
+  .pin-overlay{ position:fixed; inset:0; background:rgba(34,48,42,0.55); display:flex; align-items:center; justify-content:center; padding:20px; z-index:50; }
+  .pin-card{ background:#fff; border-radius:18px; padding:26px 22px; max-width:340px; width:100%; text-align:center; }
+  .pin-card input{ width:100%; text-align:center; letter-spacing:6px; font-size:20px; padding:12px; border-radius:10px; border:1px solid var(--line); margin:14px 0; font-family:inherit; }
+
+  .folder-badge{ display:inline-block; background:var(--mustard); color:#fff; font-size:11px; font-weight:700; border-radius:999px; padding:2px 8px; margin-left:6px; }
+
+  .admin-list{ display:flex; flex-direction:column; gap:8px; margin-bottom:14px; }
+  .admin-row{ display:flex; align-items:center; gap:8px; background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:8px 10px; }
+  .admin-row span{ flex:1; font-size:14px; font-weight:500; }
+  .admin-add{ display:flex; gap:8px; margin-bottom:6px; }
+  .admin-add input{ flex:1; padding:10px 12px; border-radius:10px; border:1px solid var(--line); font-family:inherit; font-size:14px; }
+
+  footer.note{ text-align:center; font-size:11px; color:#9AA39C; margin-top:26px; line-height:1.5; }
+  .setup-warning{ background:#FBE4DD; color:var(--red); padding:16px; border-radius:14px; font-size:13px; margin-bottom:14px; line-height:1.5; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script>
+/* ======================================================================
+   LANGKAH WAJIB #1: ganti nilai di bawah ini dengan config dari Firebase
+   Console Anda (Project settings > General > Your apps > SDK setup).
+   Ini dipakai HANYA untuk menyimpan data (nama anak, mapel, catatan),
+   bukan untuk menyimpan file foto/video.
+====================================================================== */
+const firebaseConfig = {
+  apiKey: "AIzaSyAguOgj3snencI7QJQ-zriBvwmKNAaYuew",
+  authDomain: "tugasqu.firebaseapp.com",
+  projectId: "tugasqu",
+  messagingSenderId: "1015007927337",
+  appId: "1:1015007927337:web:7a4480b324079f9f0a5038",
+};
+
+/* ======================================================================
+   LANGKAH WAJIB #2: ganti dengan Cloud Name & Upload Preset dari akun
+   Cloudinary gratis Anda (cloudinary.com). Ini dipakai untuk menyimpan
+   file foto/video yang diupload orang tua.
+====================================================================== */
+const CLOUDINARY_CLOUD_NAME = "srazodda";
+const CLOUDINARY_UPLOAD_PRESET = "Tugasqu";
+/* ====================================================================== */
+
+let fbReady = false;
+let db;
+try{
+  if(firebaseConfig.apiKey && firebaseConfig.apiKey.indexOf('GANTI') === -1){
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.firestore();
+    fbReady = true;
+  }
+}catch(e){ console.error(e); fbReady = false; }
+const cloudinaryReady = CLOUDINARY_CLOUD_NAME.indexOf('GANTI') === -1 && CLOUDINARY_UPLOAD_PRESET.indexOf('GANTI') === -1;
+
+const DEFAULT_CONFIG = {
+  students: ['Ahmad Fauzi','Siti Aminah','Budi Santoso','Dewi Lestari'],
+  subjects: ['Matematika','Bahasa Indonesia','IPA','IPS','Pendidikan Agama','Bahasa Inggris','SBdP','PJOK'],
+  className: 'Kelas Daring',
+  pin: '2468'
+};
+const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
+const IMG_MAX_DIM = 1400;
+const IMG_QUALITY = 0.72;
+
+let state = {
+  screen: 'pilih-anak',
+  student: null, subject: null,
+  config: null, loading: true, processing: false,
+  pendingFile: null, pendingBlob: null,
+  note: '', errorMsg: '', warnMsg: '',
+  pinInput: '', pinError: '', isTeacher: false,
+  adminFolderStudent: null, adminFolderSubject: null,
+  uploadProgress: null
+};
+
+function slug(s){ return s.toString().trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,''); }
+function folderId(sSlug,mSlug){ return sSlug + '__' + mSlug; }
+function fmtDate(iso){ try{ return new Date(iso).toLocaleString('id-ID', {day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}); }catch(e){ return iso; } }
+function fmtSize(bytes){ if(bytes < 1024*1024) return Math.round(bytes/1024)+' KB'; return (bytes/1024/1024).toFixed(1)+' MB'; }
+
+async function loadConfig(){
+  if(!fbReady){ state.config = structuredClone(DEFAULT_CONFIG); state.loading = false; render(); return; }
+  try{
+    const doc = await db.collection('config').doc('main').get();
+    if(doc.exists){ state.config = doc.data(); }
+    else{ state.config = structuredClone(DEFAULT_CONFIG); await db.collection('config').doc('main').set(state.config); }
+  }catch(e){
+    console.error(e);
+    state.config = structuredClone(DEFAULT_CONFIG);
+  }
+  state.loading = false;
+  render();
+}
+async function saveConfig(){
+  if(!fbReady) return;
+  await db.collection('config').doc('main').set(state.config);
+}
+
+async function getItems(sSlug, mSlug){
+  if(!fbReady) return [];
+  try{
+    const snap = await db.collection('folders').doc(folderId(sSlug,mSlug)).collection('items').orderBy('uploadedAt','desc').get();
+    return snap.docs.map(d=> Object.assign({id:d.id}, d.data()));
+  }catch(e){ console.error(e); return []; }
+}
+async function countItems(sSlug, mSlug){
+  if(!fbReady) return 0;
+  try{
+    const snap = await db.collection('folders').doc(folderId(sSlug,mSlug)).collection('items').get();
+    return snap.size;
+  }catch(e){ return 0; }
+}
+
+function goto(screen, extra){
+  state.screen = screen; state.errorMsg=''; state.warnMsg='';
+  if(extra) Object.assign(state, extra);
+  render();
+}
+
+function processImage(file){
+  return new Promise((resolve,reject)=>{
+    const img = new Image();
+    const reader = new FileReader();
+    reader.onload = e=>{
+      img.onload = ()=>{
+        let w = img.width, h = img.height;
+        if(w > IMG_MAX_DIM || h > IMG_MAX_DIM){
+          if(w > h){ h = Math.round(h * IMG_MAX_DIM / w); w = IMG_MAX_DIM; }
+          else{ w = Math.round(w * IMG_MAX_DIM / h); h = IMG_MAX_DIM; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        canvas.toBlob(blob=>{
+          resolve({ blob, dataUrl: canvas.toDataURL('image/jpeg', IMG_QUALITY) });
+        }, 'image/jpeg', IMG_QUALITY);
+      };
+      img.onerror = ()=> reject(new Error('Gagal membaca gambar'));
+      img.src = e.target.result;
+    };
+    reader.onerror = ()=> reject(new Error('Gagal membaca file'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function getVideoDuration(file){
+  return new Promise((resolve,reject)=>{
+    const video=document.createElement('video');
+    const url=URL.createObjectURL(file);
+    video.preload='metadata';
+    video.onloadedmetadata=()=>{
+      const duration=video.duration;
+      URL.revokeObjectURL(url);
+      video.remove();
+      if(!isFinite(duration)||duration<=0) reject(new Error('Durasi video tidak dapat dibaca'));
+      else resolve(duration);
+    };
+    video.onerror=()=>{ URL.revokeObjectURL(url); video.remove(); reject(new Error('Video tidak dapat dibaca')); };
+    video.src=url;
+  });
+}
+
+function formatDuration(seconds){
+  const total=Math.round(seconds);
+  const min=Math.floor(total/60);
+  const sec=total%60;
+  return min+' menit '+String(sec).padStart(2,'0')+' detik';
+}
+
+async function handleFileSelected(file){
+  state.errorMsg=''; state.warnMsg='';
+  if(!file) return;
+  const isImage=file.type.startsWith('image/');
+  const isVideo=file.type.startsWith('video/');
+  if(!isImage && !isVideo){
+    state.errorMsg='Jenis file tidak didukung. Silakan pilih foto atau video.';
+    render(); return;
+  }
+  if(isVideo && file.size>MAX_VIDEO_BYTES){
+    state.errorMsg='Video ini terlalu besar ('+fmtSize(file.size)+'). Maksimal 100 MB. Untuk video sekitar 2 menit, gunakan kualitas/ukuran video standar agar upload lebih lancar.';
+    render(); return;
+  }
+  state.processing=true; render();
+  try{
+    if(isImage){
+      const {blob,dataUrl}=await processImage(file);
+      state.pendingFile={dataUrl,fileType:'image/jpeg',fileName:file.name,isVideo:false};
+      state.pendingBlob=blob;
+    }else{
+      const duration=await getVideoDuration(file);
+      if(duration>120){
+        state.errorMsg='Video terlalu panjang ('+formatDuration(duration)+'). Maksimal 2 menit per video.';
+        state.pendingFile=null;
+        state.pendingBlob=null;
+      }else{
+        state.pendingFile={dataUrl:null,fileType:file.type,fileName:file.name,isVideo:true,duration:duration};
+        state.pendingBlob=file;
+      }
+    }
+  }catch(e){
+    console.error(e);
+    state.errorMsg='Gagal memproses file. Coba pilih foto atau video lain.';
+  }
+  state.processing=false; render();
+}
+
+function uploadToCloudinary(blob, fileName, isVideo, folderPath){
+  return new Promise((resolve, reject)=>{
+    const resourceType = isVideo ? 'video' : 'image';
+    const url = 'https://api.cloudinary.com/v1_1/'+CLOUDINARY_CLOUD_NAME+'/'+resourceType+'/upload';
+    const formData = new FormData();
+    formData.append('file', blob, fileName);
+    formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+    formData.append('folder', 'tugas-kelas/'+folderPath);
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', url, true);
+    xhr.upload.onprogress = (e)=>{
+      if(e.lengthComputable){
+        state.uploadProgress = Math.round((e.loaded / e.total) * 100);
+        render();
+      }
+    };
+    xhr.onload = ()=>{
+      if(xhr.status >= 200 && xhr.status < 300){
+        try{ resolve(JSON.parse(xhr.responseText)); }
+        catch(e){ reject(new Error('Gagal membaca respons server')); }
+      } else {
+        reject(new Error('Upload gagal (kode '+xhr.status+')'));
+      }
+    };
+    xhr.onerror = ()=> reject(new Error('Gagal terhubung ke server penyimpanan'));
+    xhr.send(formData);
+  });
+}
+
+async function submitUpload(){
+  state.errorMsg = '';
+  if(!state.pendingBlob){
+    state.errorMsg = 'Silakan pilih foto atau video tugas terlebih dahulu.';
+    render();
+    return;
+  }
+  if(!fbReady || !cloudinaryReady){
+    state.errorMsg = 'Aplikasi belum terhubung ke penyimpanan. Hubungi admin/guru untuk cek pengaturan (Firebase / Cloudinary).';
+    render(); return;
+  }
+  state.processing = true; state.uploadProgress = 0; render();
+  try{
+    const sSlug = slug(state.student), mSlug = slug(state.subject);
+    const result = await uploadToCloudinary(state.pendingBlob, state.pendingFile.fileName, state.pendingFile.isVideo, sSlug+'/'+mSlug);
+    await db.collection('folders').doc(folderId(sSlug,mSlug)).collection('items').add({
+      fileName: state.pendingFile.fileName,
+      fileType: state.pendingFile.fileType,
+      fileURL: result.secure_url,
+      cloudinaryId: result.public_id,
+      note: state.note || '',
+      uploadedAt: new Date().toISOString()
+    });
+    state.processing = false; state.uploadProgress = null;
+    goto('sukses');
+  }catch(e){
+    console.error(e);
+    state.processing = false; state.uploadProgress = null;
+    state.errorMsg = 'Gagal mengirim tugas. Periksa koneksi internet, lalu coba lagi.';
+    render();
+  }
+}
+
+function render(){
+  const app = document.getElementById('app');
+  app.innerHTML = '';
+  app.appendChild(renderTopbar());
+
+  if(!fbReady || !cloudinaryReady){
+    const missing = [];
+    if(!fbReady) missing.push('firebaseConfig');
+    if(!cloudinaryReady) missing.push('Cloudinary (CLOUD_NAME / UPLOAD_PRESET)');
+    app.appendChild(el('div',{class:'setup-warning'},[
+      '⚠️ Aplikasi belum terhubung sepenuhnya. Bagian yang masih perlu diisi di dalam kode: '+missing.join(' dan ')+'. Lihat panduan setup, lalu upload ulang file / refresh halaman.'
+    ]));
+  }
+
+  if(state.loading){ app.appendChild(el('div',{class:'card'}, [el('div',{class:'empty'},['Memuat…'])])); return; }
+  if(state.screen === 'admin-pin'){ app.appendChild(renderPinOverlay()); }
+
+  switch(state.screen){
+    case 'pilih-anak': app.appendChild(renderCrumbs([])); app.appendChild(renderPilihAnak()); break;
+    case 'pilih-mapel': app.appendChild(renderCrumbs([{label:state.student, action:()=>goto('pilih-anak')}])); app.appendChild(renderPilihMapel()); break;
+    case 'upload': app.appendChild(renderCrumbs([
+        {label:state.student, action:()=>goto('pilih-anak')},
+        {label:state.subject, action:()=>goto('pilih-mapel')}
+      ])); app.appendChild(renderUpload()); break;
+    case 'sukses': app.appendChild(renderSukses()); break;
+    case 'admin-home': case 'admin-pin': app.appendChild(renderAdminHome()); break;
+    case 'admin-kelola': app.appendChild(renderAdminKelola()); break;
+    case 'admin-siswa-folder': app.appendChild(renderCrumbs([{label:'Dasbor Guru', action:()=>goto('admin-home')}])); app.appendChild(renderAdminSiswaFolder()); break;
+    case 'admin-subjek-folder': app.appendChild(renderCrumbs([
+        {label:'Dasbor Guru', action:()=>goto('admin-home')},
+        {label:state.adminFolderStudent, action:()=>goto('admin-siswa-folder')}
+      ])); app.appendChild(renderAdminSubjekFolder()); break;
+  }
+  app.appendChild(renderFooter());
+}
+
+function el(tag, attrs, children){
+  const e = document.createElement(tag);
+  attrs = attrs || {};
+  for(const k in attrs){
+    if(attrs[k] === null || attrs[k] === undefined) continue;
+    if(k === 'class') e.className = attrs[k];
+    else if(k.startsWith('on')) e.addEventListener(k.slice(2), attrs[k]);
+    else e.setAttribute(k, attrs[k]);
+  }
+  (children||[]).forEach(c=>{
+    if(c === null || c === undefined) return;
+    if(typeof c === 'string') e.appendChild(document.createTextNode(c));
+    else e.appendChild(c);
+  });
+  return e;
+}
+
+function renderTopbar(){
+  const right = state.isTeacher
+    ? el('button',{class:'role-btn', onclick: ()=>{ state.isTeacher=false; goto('pilih-anak'); }}, ['Keluar dasbor guru'])
+    : el('button',{class:'role-btn', onclick: ()=> goto('admin-pin', {pinInput:'', pinError:''})}, ['Masuk sebagai Guru']);
+  return el('div',{class:'topbar'}, [
+    el('div',{class:'brand'}, [
+      el('div',{class:'mark'}, ['📚']),
+      el('div',{class:'brand-text'}, [
+        el('div',{class:'t1'}, [(state.config && state.config.className) || 'Kelas Daring']),
+        el('div',{class:'t2'}, ['Kumpul tugas foto & video'])
+      ])
+    ]),
+    right
+  ]);
+}
+function renderFooter(){
+  return el('footer',{class:'note'}, ['Video maksimal 2 menit dan 100 MB. Jika koneksi kurang stabil, gunakan Wi-Fi atau kirim langsung via WhatsApp ke guru.']);
+}
+function renderCrumbs(items){
+  const nodes = [el('button',{onclick:()=>goto('pilih-anak')},['🏠 Beranda'])];
+  items.forEach(it=>{ nodes.push(el('span',{class:'sep'},['›'])); nodes.push(el('button',{onclick:it.action},[it.label])); });
+  return el('div',{class:'crumbs'}, nodes);
+}
+
+function renderPilihAnak(){
+  const card = el('div',{class:'card'});
+  card.appendChild(el('div',{class:'headline'},['Siapa nama anaknya?']));
+  card.appendChild(el('div',{class:'sub'},['Pilih nama untuk mulai mengumpulkan tugas.']));
+  card.appendChild(el('input',{class:'search', placeholder:'Cari nama anak…', oninput:(e)=>filterTiles(e.target.value)}));
+  const grid = el('div',{class:'grid', id:'student-grid'});
+  state.config.students.forEach(name=>{
+    grid.appendChild(el('button',{class:'tile', 'data-name':name.toLowerCase(), onclick:()=>{ state.student = name; goto('pilih-mapel'); }},[
+      el('div',{class:'icon'},['🧒']), el('div',{class:'name'},[name])
+    ]));
+  });
+  if(state.config.students.length === 0) card.appendChild(el('div',{class:'empty'},['Belum ada daftar nama anak.']));
+  else card.appendChild(grid);
+  return card;
+}
+function filterTiles(q){
+  q = q.toLowerCase();
+  document.querySelectorAll('#student-grid .tile').forEach(t=>{ t.style.display = t.getAttribute('data-name').includes(q) ? '' : 'none'; });
+}
+
+function renderPilihMapel(){
+  const card = el('div',{class:'card'});
+  card.appendChild(el('div',{class:'headline'},['Pilih mata pelajaran']));
+  card.appendChild(el('div',{class:'sub'},['Tugas untuk: '+state.student]));
+  const grid = el('div',{class:'grid'});
+
+  // Ikon disesuaikan berdasarkan nama mata pelajaran,
+  // bukan berdasarkan urutan mata pelajaran.
+  const subjectIcons = {
+    'matematika':'➗',
+    'bahasa indonesia':'📚',
+    'bahasa inggris':'🔤',
+    'ipAS':'🔬',
+    'ipas':'🔬',
+    'ipa':'🔬',
+    'ips':'🌏',
+    'pendidikan pancasila':'🦅',
+    'pkn':'🦅',
+    'pendidikan agama':'🕌',
+    'pendidikan agama islam':'🕌',
+    'pai':'🕌',
+    'bahasa sunda':'🌿',
+    'sbdp':'🎨',
+    'seni budaya':'🎨',
+    'seni rupa':'🖌️',
+    'seni musik':'🎵',
+    'pjok':'⚽',
+    'informatika':'💻',
+    'tik':'💻',
+    'bahasa jawa':'🌿',
+    'bahasa daerah':'🗣️',
+    'kokulikuler':'🌟'
+  };
+
+  function getSubjectIcon(subject){
+    const key = subject.toLowerCase().trim();
+    if(subjectIcons[key]) return subjectIcons[key];
+
+    // Coba cocokkan berdasarkan kata yang ada di nama mapel.
+    if(key.includes('matematika')) return '➗';
+    if(key.includes('bahasa indonesia')) return '📚';
+    if(key.includes('bahasa inggris')) return '🔤';
+    if(key.includes('ipas') || key.includes('ipa')) return '🔬';
+    if(key.includes('ips')) return '🌏';
+    if(key.includes('pancasila') || key.includes('pkn')) return '🦅';
+    if(key.includes('agama') || key.includes('pai')) return '🕌';
+    if(key.includes('sunda') || key.includes('jawa') || key.includes('daerah')) return '🌿';
+    if(key.includes('seni') || key.includes('sbdp')) return '🎨';
+    if(key.includes('pjok') || key.includes('olahraga')) return '⚽';
+    if(key.includes('informatika') || key.includes('tik')) return '💻';
+    if(key.includes('kokulikuler')) return '🌟';
+
+    return '📘';
+  }
+
+  state.config.subjects.forEach((subj)=>{
+    grid.appendChild(el('button',{
+      class:'tile mustard',
+      onclick:()=>{
+        state.subject = subj;
+        state.pendingFile=null;
+        state.pendingBlob=null;
+        state.note='';
+        goto('upload');
+      }
+    },[
+      el('div',{class:'icon'},[getSubjectIcon(subj)]),
+      el('div',{class:'name'},[subj])
+    ]));
+  });
+  card.appendChild(grid);
+  return card;
+}
+
+function renderUpload(){
+  const card = el('div',{class:'card'});
+  card.appendChild(el('div',{class:'headline'},['Kirim tugas '+state.subject]));
+  card.appendChild(el('div',{class:'sub'},['Untuk: '+state.student]));
+  if(state.errorMsg) card.appendChild(el('div',{class:'banner error'},['⚠️ ', state.errorMsg]));
+
+  // Input file dibuat terpisah dari kotak upload agar tidak bentrok dengan <label>
+  // dan area upload tidak lagi berubah bentuk saat file dipilih.
+  const fileInput = el('input',{
+    type:'file',
+    accept:'image/*,video/*',
+    onchange:(e)=>{
+      const f=e.target.files[0];
+      if(f) handleFileSelected(f);
+    }
+  });
+
+  const uploadBox = el('div',{
+    class:'upload-box'+(state.pendingFile?' has-file':'')
+  });
+
+  uploadBox.appendChild(fileInput);
+
+  if(state.processing && state.uploadProgress !== null){
+    uploadBox.appendChild(el('div',{class:'up-icon'},['⬆️']));
+    uploadBox.appendChild(el('div',{class:'up-text'},['Mengunggah… '+state.uploadProgress+'%']));
+    const pw = el('div',{class:'progress-wrap'});
+    pw.appendChild(el('div',{class:'progress-bar', style:'width:'+state.uploadProgress+'%'}));
+    uploadBox.appendChild(pw);
+
+  } else if(state.processing){
+    uploadBox.appendChild(el('div',{class:'up-icon'},['⏳']));
+    uploadBox.appendChild(el('div',{class:'up-text'},['Memproses file…']));
+
+  } else if(state.pendingFile){
+    uploadBox.appendChild(el('div',{
+      class:'up-icon'
+    },[state.pendingFile.isVideo ? '🎬' : '🖼️']));
+
+    uploadBox.appendChild(el('div',{
+      class:'up-text'
+    },['File siap']));
+
+    uploadBox.appendChild(el('div',{
+      class:'up-sub'
+    },[state.pendingFile.fileName + (state.pendingFile.isVideo && state.pendingFile.duration ? ' · '+formatDuration(state.pendingFile.duration) : '')]));
+
+    if(!state.pendingFile.isVideo){
+      uploadBox.appendChild(el('img',{
+        class:'preview-thumb',
+        src:state.pendingFile.dataUrl,
+        alt:'Pratinjau tugas'
+      }));
+    }
+
+    const changeBtn = el('button',{
+      type:'button',
+      class:'upload-select-btn',
+      onclick:()=>fileInput.click()
+    },['🔄 Ganti file']);
+
+    uploadBox.appendChild(changeBtn);
+
+  } else {
+    uploadBox.appendChild(el('div',{class:'up-icon'},['📤']));
+    uploadBox.appendChild(el('div',{
+      class:'up-text'
+    },['Pilih foto atau video tugas']));
+
+    uploadBox.appendChild(el('div',{
+      class:'up-sub'
+    },['Foto dari galeri atau video maksimal 2 menit']));
+
+    const chooseBtn = el('button',{
+      type:'button',
+      class:'upload-select-btn',
+      onclick:()=>fileInput.click()
+    },['📁 Pilih Foto / Video']);
+
+    uploadBox.appendChild(chooseBtn);
+  }
+
+  card.appendChild(uploadBox);
+
+  card.appendChild(el('label',{class:'field-label'},['Catatan (opsional)']));
+  const textarea = el('textarea',{
+    placeholder:'Contoh: Halaman 12, nomor 1-5',
+    oninput:(e)=>{ state.note = e.target.value; }
+  });
+  textarea.value = state.note;
+  card.appendChild(textarea);
+
+  // Tombol tidak dibuat disabled. Jika belum ada file, klik akan menampilkan
+  // pesan yang jelas sehingga tidak terasa seperti tombol rusak.
+  card.appendChild(el('button',{
+    type:'button',
+    class:'btn',
+    disabled:state.processing ? 'true' : null,
+    onclick:submitUpload
+  },[
+    state.processing ? '⏳ Mengirim…' : '✅ Kirim Tugas'
+  ]));
+
+  return card;
+}
+
+function renderSukses(){
+  const card = el('div',{class:'card'});
+  const wrap = el('div',{class:'success-wrap'});
+  wrap.appendChild(el('div',{class:'big-check'},['🎉']));
+  wrap.appendChild(el('div',{class:'headline'},['Tugas terkirim!']));
+  wrap.appendChild(el('div',{class:'sub'},[state.subject+' — '+state.student+' berhasil dikumpulkan.']));
+  wrap.appendChild(el('button',{class:'btn', onclick:()=> goto('pilih-mapel')},['📤 Kirim tugas mapel lain']));
+  wrap.appendChild(el('div',{style:'height:10px'}));
+  wrap.appendChild(el('button',{class:'btn secondary', onclick:()=> goto('pilih-anak')},['🧒 Ganti nama anak']));
+  card.appendChild(wrap);
+  return card;
+}
+
+function renderPinOverlay(){
+  const overlay = el('div',{class:'pin-overlay'});
+  const card = el('div',{class:'pin-card'});
+  card.appendChild(el('div',{style:'font-size:32px'},['🔐']));
+  card.appendChild(el('h3',{},['Masuk sebagai Guru']));
+  card.appendChild(el('div',{class:'sub', style:'margin-top:6px'},['Masukkan PIN guru']));
+  const input = el('input',{type:'password', inputmode:'numeric', maxlength:'8', placeholder:'••••', oninput:(e)=>{ state.pinInput = e.target.value; }});
+  card.appendChild(input);
+  if(state.pinError) card.appendChild(el('div',{class:'banner error'},[state.pinError]));
+  const btnRow = el('div',{style:'display:flex; gap:8px; margin-top:10px'});
+  btnRow.appendChild(el('button',{class:'btn secondary', onclick:()=> goto('pilih-anak')},['Batal']));
+  btnRow.appendChild(el('button',{class:'btn', onclick: ()=>{
+    if(state.pinInput === (state.config.pin || DEFAULT_CONFIG.pin)){ state.isTeacher = true; goto('admin-home'); }
+    else { state.pinError = 'PIN salah, coba lagi.'; render(); }
+  }},['Masuk']));
+  card.appendChild(btnRow);
+  overlay.appendChild(card);
+  return overlay;
+}
+
+function renderAdminHome(){
+  if(!state.isTeacher) return el('div',{class:'card'},[el('div',{class:'empty'},['Silakan masuk dengan PIN guru untuk melihat dasbor.'])]);
+  const card = el('div',{class:'card'});
+  card.appendChild(el('div',{class:'headline'},['Dasbor Guru']));
+  card.appendChild(el('div',{class:'sub'},['Lihat semua tugas yang masuk, per anak dan per mata pelajaran.']));
+  card.appendChild(el('button',{class:'btn secondary', onclick:()=> goto('admin-kelola')},['⚙️ Kelola nama anak & mata pelajaran']));
+  const grid = el('div',{class:'grid', style:'margin-top:16px'});
+  state.config.students.forEach(name=>{
+    grid.appendChild(el('button',{class:'tile', onclick:()=>{ state.adminFolderStudent = name; goto('admin-siswa-folder'); }},[
+      el('div',{class:'icon'},['📁']), el('div',{class:'name'},[name])
+    ]));
+  });
+  card.appendChild(grid);
+  return card;
+}
+
+async function renderAdminSiswaFolderAsync(container){
+  const grid = el('div',{class:'grid', style:'margin-top:14px'});
+  const icons = ['📘','📖','🔬','🌍','🕌','🔤','🎨','⚽','📗','📙'];
+  for(let i=0;i<state.config.subjects.length;i++){
+    const subj = state.config.subjects[i];
+    const count = await countItems(slug(state.adminFolderStudent), slug(subj));
+    grid.appendChild(el('button',{class:'tile mustard', onclick:()=>{ state.adminFolderSubject = subj; goto('admin-subjek-folder'); }},[
+      el('div',{class:'icon'},[icons[i%icons.length]]),
+      el('div',{class:'name'},[subj, count>0 ? el('span',{class:'folder-badge'},[String(count)]) : null])
+    ]));
+  }
+  container.appendChild(grid);
+}
+function renderAdminSiswaFolder(){
+  const card = el('div',{class:'card'});
+  card.appendChild(el('div',{class:'headline'},['📁 '+state.adminFolderStudent]));
+  card.appendChild(el('div',{class:'sub'},['Pilih mata pelajaran untuk melihat tugas yang sudah masuk.']));
+  const placeholder = el('div',{class:'empty'},['Memuat…']);
+  card.appendChild(placeholder);
+  renderAdminSiswaFolderAsync(card).then(()=>{ if(card.contains(placeholder)) card.removeChild(placeholder); });
+  return card;
+}
+
+async function renderAdminSubjekFolderAsync(container){
+  const items = await getItems(slug(state.adminFolderStudent), slug(state.adminFolderSubject));
+  if(items.length === 0){ container.appendChild(el('div',{class:'empty'},['Belum ada tugas yang dikumpulkan untuk mata pelajaran ini.'])); return; }
+  const list = el('div',{class:'sub-list'});
+  items.forEach(item=>{
+    const isVideo = item.fileType.startsWith('video/');
+    const row = el('div',{class:'item-row'});
+    row.appendChild(isVideo
+      ? el('div',{class:'item-thumb', style:'display:flex;align-items:center;justify-content:center;font-size:22px;'},['🎬'])
+      : el('img',{class:'item-thumb', src: item.fileURL}));
+    const info = el('div',{class:'item-info'});
+    info.appendChild(el('div',{class:'fn'},[item.fileName || 'File']));
+    info.appendChild(el('div',{class:'fd'},[fmtDate(item.uploadedAt) + (item.note ? ' · '+item.note : '')]));
+    row.appendChild(info);
+    row.appendChild(el('a',{class:'icon-btn', href:item.fileURL, target:'_blank', title:'Buka/Unduh'},['⬇️']));
+    row.appendChild(el('button',{class:'icon-btn', title:'Hapus dari daftar', onclick: async ()=>{
+      if(!confirm('Hapus tugas ini dari daftar? (File tetap tersimpan di Cloudinary, hanya hilang dari tampilan ini)')) return;
+      try{
+        await db.collection('folders').doc(folderId(slug(state.adminFolderStudent), slug(state.adminFolderSubject))).collection('items').doc(item.id).delete();
+      }catch(e){ console.error(e); }
+      goto('admin-subjek-folder');
+    }},['🗑️']));
+    list.appendChild(row);
+  });
+  container.appendChild(list);
+}
+function renderAdminSubjekFolder(){
+  const card = el('div',{class:'card'});
+  card.appendChild(el('div',{class:'headline'},['📁 '+state.adminFolderSubject]));
+  card.appendChild(el('div',{class:'sub'},['Anak: '+state.adminFolderStudent]));
+  const placeholder = el('div',{class:'empty'},['Memuat…']);
+  card.appendChild(placeholder);
+  renderAdminSubjekFolderAsync(card).then(()=>{ if(card.contains(placeholder)) card.removeChild(placeholder); });
+  return card;
+}
+
+function renderAdminKelola(){
+  const card = el('div',{class:'card'});
+  card.appendChild(el('div',{class:'headline'},['Kelola Data']));
+  card.appendChild(el('button',{class:'role-btn', style:'margin-bottom:14px', onclick:()=> goto('admin-home')},['← Kembali ke dasbor']));
+
+  card.appendChild(el('h3',{style:'font-size:15px;margin-bottom:8px;'},['Nama Anak']));
+  const studentList = el('div',{class:'admin-list'});
+  state.config.students.forEach((name)=>{
+    studentList.appendChild(el('div',{class:'admin-row'},[
+      el('span',{},[name]),
+      el('button',{class:'icon-btn', onclick: async ()=>{
+        if(!confirm('Hapus "'+name+'" dari daftar anak?')) return;
+        state.config.students = state.config.students.filter(n=>n!==name);
+        await saveConfig(); render();
+      }},['🗑️'])
+    ]));
+  });
+  card.appendChild(studentList);
+  const addStudentRow = el('div',{class:'admin-add'});
+  const addStudentInput = el('input',{placeholder:'Nama anak baru'});
+  addStudentRow.appendChild(addStudentInput);
+  addStudentRow.appendChild(el('button',{class:'btn secondary', style:'width:auto; padding:10px 16px;', onclick: async ()=>{
+    const v = addStudentInput.value.trim(); if(!v) return;
+    state.config.students.push(v); await saveConfig(); render();
+  }},['+ Tambah']));
+  card.appendChild(addStudentRow);
+
+  card.appendChild(el('div',{style:'height:14px'}));
+  card.appendChild(el('h3',{style:'font-size:15px;margin-bottom:8px;'},['Mata Pelajaran']));
+  const subjList = el('div',{class:'admin-list'});
+  state.config.subjects.forEach((name)=>{
+    subjList.appendChild(el('div',{class:'admin-row'},[
+      el('span',{},[name]),
+      el('button',{class:'icon-btn', onclick: async ()=>{
+        if(!confirm('Hapus mata pelajaran "'+name+'"?')) return;
+        state.config.subjects = state.config.subjects.filter(n=>n!==name);
+        await saveConfig(); render();
+      }},['🗑️'])
+    ]));
+  });
+  card.appendChild(subjList);
+  const addSubjRow = el('div',{class:'admin-add'});
+  const addSubjInput = el('input',{placeholder:'Mata pelajaran baru'});
+  addSubjRow.appendChild(addSubjInput);
+  addSubjRow.appendChild(el('button',{class:'btn secondary', style:'width:auto; padding:10px 16px;', onclick: async ()=>{
+    const v = addSubjInput.value.trim(); if(!v) return;
+    state.config.subjects.push(v); await saveConfig(); render();
+  }},['+ Tambah']));
+  card.appendChild(addSubjRow);
+
+  card.appendChild(el('div',{style:'height:14px'}));
+  card.appendChild(el('h3',{style:'font-size:15px;margin-bottom:8px;'},['Nama Kelas']));
+  const classInput = el('input',{class:'search', style:'margin-bottom:8px', value: state.config.className || ''});
+  classInput.addEventListener('change', async (e)=>{ state.config.className = e.target.value; await saveConfig(); render(); });
+  card.appendChild(classInput);
+
+  card.appendChild(el('div',{style:'height:6px'}));
+  card.appendChild(el('h3',{style:'font-size:15px;margin-bottom:8px;'},['PIN Guru']));
+  const pinRow = el('div',{class:'admin-add'});
+  const pinInput = el('input',{value: state.config.pin || DEFAULT_CONFIG.pin, maxlength:'8'});
+  pinRow.appendChild(pinInput);
+  pinRow.appendChild(el('button',{class:'btn secondary', style:'width:auto; padding:10px 16px;', onclick: async ()=>{
+    const v = pinInput.value.trim(); if(!v) return;
+    state.config.pin = v; await saveConfig(); alert('PIN berhasil diubah.');
+  }},['Simpan']));
+  card.appendChild(pinRow);
+
+  return card;
+}
+
+loadConfig();
+</script>
+</body>
+</html>
